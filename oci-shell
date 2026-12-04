@@ -23,16 +23,16 @@ def with-container [image: string, handler: closure] {
 }
 
 # Save an image as a layout file
-export def "main save" [
+export def "oci-shell save" [
   image: string, # an OCI image reference
 ]: nothing -> binary {
   docker save $image
 }
 
-export alias "main s" = main save
+export alias "oci-shell s" = oci-shell save
 
 # Extract the contents of an image to a directory
-export def "main extract" [
+export def "oci-shell extract" [
   image: string, # an OCI image reference
   --output(-o): string, # the path to extract the image at
 ] {
@@ -45,10 +45,10 @@ export def "main extract" [
   }
 }
 
-export alias "main x" = main extract
+export alias "oci-shell x" = oci-shell extract
 
 # List the contents of an image
-export def "main list" [
+export def "oci-shell list" [
   image: string, # an OCI image reference
 ] {
   with-container $image {
@@ -56,10 +56,10 @@ export def "main list" [
   }
 }
 
-export alias "main ls" = main list
+export alias "oci-shell ls" = oci-shell list
 
 # Extract an image to a temporary directory, then run nushell inside
-export def "main open" [
+export def "oci-shell open" [
   image: string, # an OCI image reference
   --shell(-s): string = "nu", # a command to open as a shell
   --keep(-k), # do not delete the created temporary directory
@@ -86,9 +86,11 @@ export def "main open" [
   }
 }
 
-export alias "main o" = main open
+export alias "oci-shell o" = oci-shell open
+
+export def oci-shell [] {
+  help oci-shell
+}
 
 # A tool for extracting and opening docker images
-def main [] {
-  help main
-}
+export alias main = oci-shell
