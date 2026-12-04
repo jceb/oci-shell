@@ -17,7 +17,7 @@ def with-container [image: string, handler: closure] {
 
   log debug $"Deleting container"
   docker container rm $container_id
-  | ignore -x --stderr
+  | complete
 
   $result
 }
