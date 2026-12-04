@@ -1,0 +1,94 @@
+#!/usr/bin/env nu
+
+use std/log
+
+$env.NU_LOG_FORMAT = "%ANSI_START%%MSG%%ANSI_STOP%"
+
+alias docker = ^docker
+alias tar = ^tar
+
+def with-container [image: string, handler: closure] {
+  log debug $"Creating container"
+  let container_id = docker create --rm $image
+
+  log debug $"Exporting volume"
+  let result = docker export $container_id
+  | do $handler $in
+
+  log debug $"Deleting container"
+  docker container rm $container_id
+  | ignore -x --stderr
+
+  $result
+}
+
+# Save an image as a layout file
+export def "main save" [
+  image: string, # an OCI image reference
+]: nothing -> binary {
+  docker save $image
+}
+
+export alias "main s" = main save
+
+# Extract the contents of an image to a directory
+export def "main extract" [
+  image: string, # an OCI image reference
+  --output(-o): string, # the path to extract the image at
+] {
+  with-container $image {
+    if ($output | is-not-empty) {
+      tar -xC $output
+    } else {
+      tar -xO
+    }
+  }
+}
+
+export alias "main x" = main extract
+
+# List the contents of an image
+export def "main list" [
+  image: string, # an OCI image reference
+] {
+  with-container $image {
+    tar -t
+  }
+}
+
+export alias "main ls" = main list
+
+# Extract an image to a temporary directory, then run nushell inside
+export def "main open" [
+  image: string, # an OCI image reference
+  --shell(-s): string = "nu", # a command to open as a shell
+  --keep(-k), # do not delete the created temporary directory
+] {
+  let templ = $image
+  | str replace -ar "[^A-Za-z0-9-_.]" "_"
+  | str lowercase
+  | "oci-XXXXXXXX--" ++ $in
+  let tempdir = mktemp --tmpdir --directory -t $templ
+
+  with-container $image {
+    tar -xC $tempdir
+  }
+
+  let old_pwd = $env.PWD
+  cd $tempdir
+  log info $"Running \"($shell)\" in extracted image"
+  ^$shell
+  cd $old_pwd
+
+  if $keep { $tempdir } else {
+    log debug $"Deleting temporary directory"
+    rm --recursive $tempdir
+  }
+}
+
+export alias "main o" = main open
+
+# A tool for extracting and opening docker images
+def main [] {
+  help main
+}
