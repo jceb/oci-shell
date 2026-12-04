@@ -8,7 +8,7 @@ container.
 
 - [Nushell](https://www.nushell.sh/) (`nu`)
 - [Docker](https://www.docker.com/) (`docker`)
-- `tar` and `mktemp`
+- `tar`
 
 ## Installation
 
